@@ -19,7 +19,7 @@ helm upgrade --install telemetry ./helm/telemetry-kafka \
 
 Логи подов содержат `cluster`, `namespace`, `pod`, `node`, `application`. `application` берётся из аннотации `applicationAnnotation`, затем из метки `app.kubernetes.io/name`, затем из имени контейнера. Журналы нод идут в отдельный топик. Метрики отправляются в формате OTLP protobuf; для pod сохраняются метки `namespace`, `pod`, `container`, когда их предоставляет cAdvisor.
 
-Vector читает `/var/log/pods`, `/proc`, `/sys` и journald на каждой ноде. Позиции чтения и дисковые буферы сохраняются в `/var/lib/<release>-vector`. Если журнал доступен только в `/run/log/journal`, задайте `nodeLogs.journalDirectory: /run/log/journal`.
+Vector читает `/var/log/pods`, `/proc`, `/sys` и journald на каждой ноде. Позиции чтения и дисковые буферы сохраняются в `/var/lib/<release>-vector`. По умолчанию он читает журнал из `/run/log/journal`; для постоянного журнала задайте `nodeLogs.journalDirectory: /var/log/journal`. Метрики со значением `NaN` отбрасываются перед отправкой в Kafka. Лимит памяти по умолчанию — 2 GiB.
 
 Для kubelet `/metrics/cadvisor` требуется доступ к `status.hostIP:10250` и доверенный TLS-сертификат. При необходимости задайте `podMetrics.caSecretName`. Для защищённой Kafka доступны `kafka.tls.caSecretName` и `kafka.sasl.passwordSecretName`; секреты должны существовать в `deploymentNamespace`.
 

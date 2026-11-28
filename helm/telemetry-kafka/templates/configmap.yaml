@@ -100,6 +100,25 @@ data:
           .tags.cluster = {{ .Values.cluster | quote }}
           .tags.node = get_env_var!("VECTOR_SELF_NODE_NAME")
       {{- end }}
+      {{- if or (and .Values.hostMetrics.enabled (not .Values.targetNamespace)) .Values.podMetrics.enabled }}
+      valid_metrics:
+        type: lua
+        version: "2"
+        inputs:
+          {{- if and .Values.hostMetrics.enabled (not .Values.targetNamespace) }}
+          - enrich_host_metrics
+          {{- end }}
+          {{- if .Values.podMetrics.enabled }}
+          - enrich_pod_metrics
+          {{- end }}
+        hooks:
+          process: |-
+            function (event, emit)
+              local gauge = event.metric.gauge
+              if gauge and gauge.value ~= gauge.value then return end
+              emit(event)
+            end
+      {{- end }}
     sinks:
       pod_logs_kafka:
         type: kafka
@@ -128,13 +147,7 @@ data:
       {{- if or (and .Values.hostMetrics.enabled (not .Values.targetNamespace)) .Values.podMetrics.enabled }}
       metrics_kafka:
         type: kafka
-        inputs:
-          {{- if (and .Values.hostMetrics.enabled (not .Values.targetNamespace)) }}
-          - enrich_host_metrics
-          {{- end }}
-          {{- if .Values.podMetrics.enabled }}
-          - enrich_pod_metrics
-          {{- end }}
+        inputs: [valid_metrics]
         bootstrap_servers: {{ .Values.kafka.brokers | quote }}
         topic: {{ .Values.kafka.topics.metrics | quote }}
         encoding:
